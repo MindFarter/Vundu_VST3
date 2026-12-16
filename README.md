@@ -1,4 +1,4 @@
-# Vundu_VST3
+# Vundu_VST3     [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/MindFarter/Vundu_VST3)
 
 **Record sounds with an ESP32 and a microphone, then turn them into real LV2 and VST3 instrument plugins.**
 
