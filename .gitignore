@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Vundu_VST3 runtime data: your recordings, packs and built plugins
+data/
+
+# plugin build output
+plugin/build*/
+plugin/bin/
+
+# editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

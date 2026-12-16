@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vundu_VST3</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo" aria-hidden="true">▮▮▯</span> Vundu<b>_VST3</b> <small id="version"></small></div>
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="record" aria-selected="true">Record</button>
+    <button role="tab" data-tab="boards">Boards</button>
+    <button role="tab" data-tab="library">Sounds</button>
+    <button role="tab" data-tab="editortab">Editor</button>
+    <button role="tab" data-tab="packs">Packs</button>
+  </nav>
+  <div id="health" class="health" aria-live="polite"></div>
+</header>
+
+<main>
+  <!-- BOARDS -->
+  <!-- RECORD: any microphone on this computer -->
+  <section id="record" class="tab active">
+    <div class="grid2">
+      <div class="card">
+        <h2>Record from this computer</h2>
+        <p class="muted">Use any microphone connected to this computer: built-in, USB, an audio interface or a headset.</p>
+        <div id="micBlocked" class="warn" hidden></div>
+        <div class="row align-end">
+          <label>Microphone <select id="micDevice" aria-label="Microphone"></select></label>
+          <button id="micRefresh" class="small" title="Look for microphones again">↻</button>
+        </div>
+        <div class="row">
+          <label>Channels
+            <select id="micChannels"><option value="1">Mono</option><option value="2">Stereo</option></select></label>
+          <label>Name <input id="micName" placeholder="recording"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="micOpenEditor" checked> Open in the Editor when I stop</label>
+        <div class="meter" aria-hidden="true"><div id="micLevel"></div></div>
+        <div class="rec-bar">
+          <button id="micRec" class="rec">● Record</button>
+          <span id="micTime" class="rec-time" aria-live="off">0:00</span>
+          <span id="micInfo" class="muted"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Tips</h2>
+        <ul class="muted tips">
+          <li>Your browser asks once for permission to use the microphone.</li>
+          <li>The sound is recorded as it comes in: no echo cancelling, noise removal or automatic volume.</li>
+          <li>It is saved as 24-bit WAV at your sound card's rate (usually 48 kHz).</li>
+          <li>The recording time limit in Boards applies here too (0 = no limit).</li>
+          <li>Then trim it and pick the part you want in the Editor.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="boards" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h2>Boards</h2>
+        <p class="muted">Boards that say hello to the server show up here by themselves. Boards running only the LCD Wizard web server widget can be added by IP.</p>
+        <div id="deviceList" class="list"></div>
+        <h3>Live recordings in progress</h3>
+        <div id="liveList" class="list"><p class="muted">None</p></div>
+        <h3>Recording time limit</h3>
+        <form id="settingsForm" class="row align-end">
+          <label>Longest live recording, in seconds (0 = no limit)
+            <input name="max_seconds" type="number" min="0" step="1" value="0"></label>
+          <button class="primary">Save</button>
+        </form>
+        <p class="muted">Live recordings stop at this length. Boards also get it with each Record command, so boards that record to their SD card can stop there too.</p>
+      </div>
+      <form class="card" id="addDevice">
+        <h2>Add a board by IP</h2>
+        <label>Name <input name="name" placeholder="Sampler on desk"></label>
+        <label>IP address <input name="ip" required placeholder="192.168.1.50"></label>
+        <div class="row">
+          <label>List route <input name="list_route" value="/api/samples"></label>
+          <label>Record route <input name="record_route" value="/api/record"></label>
+        </div>
+        <div class="row">
+          <label>Board <input name="board" placeholder="ESP32 DevKit v1.1"></label>
+          <label>Mic <input name="mic" placeholder="SPM1423 PDM"></label>
+        </div>
+        <div class="row">
+          <label>User <input name="user" autocomplete="off" placeholder="admin"></label>
+          <label>Password <input name="password" type="password" autocomplete="new-password"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="has_sd"> Board has an SD card</label>
+        <button class="primary">Add board</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section id="library" class="tab">
+    <div class="card">
+      <div class="bar">
+        <h2>Sounds <span id="libCount" class="pill"></span></h2>
+        <label class="primary file">Add files (WAV, MP3, FLAC, OGG…)
+          <input type="file" id="uploadFiles" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.aif,.aiff,.opus">
+        </label>
+      </div>
+      <p class="muted">Anything that isn't WAV is converted to 24-bit WAV at its original sample rate. Drop files anywhere on this page too. Recordings of any length work. Use Edit to trim them and set a loop.</p>
+      <div class="row filters">
+        <input id="libSearch" placeholder="Search sounds" aria-label="Search sounds">
+        <select id="libMode" aria-label="Show sounds by playback mode">
+          <option value="">All modes</option><option value="oneshot">One-shot</option><option value="hold">Hold</option>
+          <option value="loop">Loop</option><option value="toggle">Toggle</option>
+        </select>
+      </div>
+      <table class="table" aria-label="Sound library">
+        <thead><tr><th>Name</th><th>Length</th><th>Format</th><th>Mode</th><th></th></tr></thead>
+        <tbody id="libRows"></tbody>
+      </table>
+    </div>
+    <!-- WAVEFORM EDITOR (opens from Sounds) -->
+  </section>
+
+  <!-- EDITOR -->
+  <section id="editortab" class="tab">
+    <div class="card">
+      <div class="bar">
+        <h2>Editor</h2>
+        <label class="inline">Open <select id="edPick" aria-label="Open a sound"><option value="">Choose a sound…</option></select></label>
+        <label class="primary file">Open from computer…
+          <input type="file" id="edUpload" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.aif,.aiff,.opus"></label>
+      </div>
+      <p class="muted" id="edEmpty">Open a sound, or a file from your computer (WAV, MP3, FLAC, OGG…). Set S and E around the part you want and press <b>Save selection as new sound</b>, as many times as you like. Set the loop with the L markers.</p>
+    </div>
+    <div id="editor" class="card editor" hidden aria-label="Trim and loop editor">
+      <div class="bar">
+        <h2 id="edTitle">Edit</h2>
+        <span class="muted" id="edInfo"></span>
+        <button id="edCapture" class="accent" title="Save the part between S and E as a new sound; this one stays as it is">✂ Save selection as new sound</button>
+      </div>
+      <div class="wave-wrap">
+        <canvas id="wave" height="200" aria-label="Waveform. Drag the orange markers to trim, the yellow ones to set the loop."></canvas>
+      </div>
+      <div class="bar zoom">
+        <button id="zIn" class="small" aria-label="Zoom in">＋</button>
+        <button id="zOut" class="small" aria-label="Zoom out">－</button>
+        <button id="zFit" class="small">Fit</button>
+        <button id="zLoop" class="small">Zoom to loop</button>
+        <span class="muted">Scroll to zoom · drag the empty area to move · click to set the play position</span>
+        <span class="sep"></span>
+        <span class="legend"><i class="lg trim"></i>Trim <i class="lg loop"></i>Loop</span>
+      </div>
+      <div class="ed-grid">
+        <label>Start (s) <input id="edStart" type="number" step="0.001" min="0"></label>
+        <label>End (s) <input id="edEnd" type="number" step="0.001" min="0"></label>
+        <label>Loop start (s) <input id="edLS" type="number" step="0.001" min="0"></label>
+        <label>Loop end (s) <input id="edLE" type="number" step="0.001" min="0"></label>
+        <label>Loop crossfade (ms) <input id="edXF" type="number" step="1" min="0" max="5000"></label>
+        <label>Default mode
+          <select id="edMode">
+            <option value="oneshot">One-shot: plays to the end</option>
+            <option value="hold">Hold: plays while the key is down</option>
+            <option value="loop">Loop: loops while the key is down</option>
+            <option value="toggle">Toggle: press to start, press again to stop</option>
+          </select></label>
+        <label class="check"><input id="edNorm" type="checkbox"> Normalise (peak at -1 dB)</label>
+      </div>
+      <div class="exports">
+        <button id="edPlay">▶ Play trimmed</button>
+        <button id="edPlayLoop">⟳ Play loop</button>
+        <button id="edPlayCursor">▶ From position</button>
+        <button id="edStop">■ Stop</button>
+        <button id="edPreview" title="Exactly as it will be exported, with crossfade and normalise">▶ Preview result</button>
+        <span class="sep"></span>
+        <button id="edReset">Reset</button>
+        <button id="edSave" class="primary">Save</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PACKS -->
+  <section id="packs" class="tab">
+    <div class="grid-packs">
+      <div class="card">
+        <h2>Packs</h2>
+        <form id="newPack" class="row">
+          <input name="name" required placeholder="New pack name" aria-label="New pack name">
+          <button class="primary">Create</button>
+        </form>
+        <div id="packList" class="list"></div>
+      </div>
+      <div class="card" id="packEditor" hidden>
+        <div class="bar">
+          <input id="packName" class="title-input" aria-label="Pack name">
+          <input id="packAuthor" placeholder="Maker name" aria-label="Maker name">
+          <button id="deletePack" class="danger">Delete pack</button>
+        </div>
+        <div class="grid2">
+          <div>
+            <h3>Add sounds <span class="muted" id="packCount"></span></h3>
+            <input id="libFilter" placeholder="Filter sounds" aria-label="Filter sounds">
+            <div id="pickList" class="list pick"></div>
+          </div>
+          <div>
+            <div class="bar">
+              <h3>In this pack</h3>
+              <label class="inline">Notes from <input id="startNote" type="number" min="0" max="127" value="36"></label>
+              <button id="autoNotes">Re-number notes</button>
+            </div>
+            <table class="table" aria-label="Sounds in pack">
+              <thead><tr><th>Name</th><th>MIDI note</th><th>Mode</th><th></th></tr></thead>
+              <tbody id="packRows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="exports">
+          <button id="savePack" class="primary">Save pack</button>
+          <span class="sep"></span>
+          <button data-export="plugin" class="accent">Build LV2 + VST3</button>
+          <button id="installPack" class="accent">Install on this computer</button>
+          <button data-export="sfz">Export SFZ</button>
+          <button data-export="audio">Audio folder (Audacity)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
